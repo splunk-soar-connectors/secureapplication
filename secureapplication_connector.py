@@ -25,7 +25,11 @@ from bs4 import BeautifulSoup
 from phantom.action_result import ActionResult
 from phantom.base_connector import BaseConnector
 
-from secureapplication_consts import DEFAULT_REQUEST_TIMEOUT, ENDPOINT_PREFIX, POLICYCONFIGS_ENDPOINT_PREFIX
+from secureapplication_consts import (
+    DEFAULT_REQUEST_TIMEOUT,
+    ENDPOINT_PREFIX,
+    POLICYCONFIGS_ENDPOINT_PREFIX,
+)
 
 
 class RetVal(tuple):
@@ -59,7 +63,12 @@ class SecureApplicationConnector(BaseConnector):
         if response.status_code == 200:
             return RetVal(phantom.APP_SUCCESS, {})
 
-        return RetVal(action_result.set_status(phantom.APP_ERROR, f"Empty response and no information in the header"), None)
+        return RetVal(
+            action_result.set_status(
+                phantom.APP_ERROR, f"Empty response and no information in the header"
+            ),
+            None,
+        )
 
     def _process_html_response(self, response, action_result):
         # An html response, treat it like an error
@@ -84,12 +93,19 @@ class SecureApplicationConnector(BaseConnector):
         try:
             resp_json = r.json()
         except Exception as e:
-            return RetVal(action_result.set_status(phantom.APP_ERROR, f"Unable to parse JSON response. Error: {e!s}"), None)
+            return RetVal(
+                action_result.set_status(
+                    phantom.APP_ERROR, f"Unable to parse JSON response. Error: {e!s}"
+                ),
+                None,
+            )
 
         if 200 <= r.status_code < 399:
             return RetVal(phantom.APP_SUCCESS, resp_json)
 
-        message = "Error from server. Status Code: {} Data from server: {}".format(r.status_code, r.text.replace("{", "{{").replace("}", "}}"))
+        message = "Error from server. Status Code: {} Data from server: {}".format(
+            r.status_code, r.text.replace("{", "{{").replace("}", "}}")
+        )
 
         return RetVal(action_result.set_status(phantom.APP_ERROR, message), None)
 
@@ -118,7 +134,9 @@ class SecureApplicationConnector(BaseConnector):
             return self._process_empty_response(r, action_result)
 
         # everything else is actually an error at this point
-        message = "Error: Status Code: {} Data from server: {}".format(r.status_code, r.text.replace("{", "{{").replace("}", "}}"))
+        message = "Error: Status Code: {} Data from server: {}".format(
+            r.status_code, r.text.replace("{", "{{").replace("}", "}}")
+        )
 
         return RetVal(action_result.set_status(phantom.APP_ERROR, message), None)
 
@@ -132,7 +150,9 @@ class SecureApplicationConnector(BaseConnector):
         try:
             request_func = getattr(requests, method)
         except AttributeError:
-            return RetVal(action_result.set_status(phantom.APP_ERROR, f"Invalid method: {method}"), resp_json)
+            return RetVal(
+                action_result.set_status(phantom.APP_ERROR, f"Invalid method: {method}"), resp_json
+            )
 
         # Create a URL to connect to
         url = self._base_url + endpoint
@@ -141,7 +161,12 @@ class SecureApplicationConnector(BaseConnector):
         try:
             r = request_func(url, verify=config.get("verify_server_cert", True), **kwargs)
         except Exception as e:
-            return RetVal(action_result.set_status(phantom.APP_ERROR, f"Error Connecting to server. Details: {e!s}"), resp_json)
+            return RetVal(
+                action_result.set_status(
+                    phantom.APP_ERROR, f"Error Connecting to server. Details: {e!s}"
+                ),
+                resp_json,
+            )
 
         # Handle 204 No Content
         if r.status_code == 204:
@@ -157,7 +182,9 @@ class SecureApplicationConnector(BaseConnector):
         headers = self._get_rest_api_headers(token=self._token)
 
         # make REST call - list all libaries
-        ret_val, response = self._make_rest_call(endpoint, action_result, headers=headers, method="get")
+        ret_val, response = self._make_rest_call(
+            endpoint, action_result, headers=headers, method="get"
+        )
         if self._debug:
             self.debug_print(f"Test connectivity response: {response}")
 
@@ -169,7 +196,9 @@ class SecureApplicationConnector(BaseConnector):
     def _validate_policy_id(self, policy_id, action_result):
         policy_id = str(policy_id)
         if not policy_id.isascii() or not policy_id.isdigit() or int(policy_id) < 1:
-            action_result.set_status(phantom.APP_ERROR, f"Invalid 'policy_id' parameter. Expected a positive integer")
+            action_result.set_status(
+                phantom.APP_ERROR, f"Invalid 'policy_id' parameter. Expected a positive integer"
+            )
             return None
         return policy_id
 
@@ -179,7 +208,9 @@ class SecureApplicationConnector(BaseConnector):
             return "ON"
         if value == "no":
             return "OFF"
-        action_result.set_status(phantom.APP_ERROR, f"Invalid 'enable_policy' parameter. Expected 'Yes' or 'No'")
+        action_result.set_status(
+            phantom.APP_ERROR, f"Invalid 'enable_policy' parameter. Expected 'Yes' or 'No'"
+        )
         return None
 
     def _handle_create_new_policy(self, param):
@@ -195,7 +226,9 @@ class SecureApplicationConnector(BaseConnector):
 
         if missing:
             missing_str = ", ".join(missing)
-            return action_result.set_status(phantom.APP_ERROR, f"Missing required parameter({missing_str})")
+            return action_result.set_status(
+                phantom.APP_ERROR, f"Missing required parameter({missing_str})"
+            )
 
         policy_type = param["type"]
         application_id = param["application_id"]
@@ -210,7 +243,9 @@ class SecureApplicationConnector(BaseConnector):
         enable_policy = param["enable_policy"]
         policy_type_id = self._policy_type_map.get(policy_type)
         if not policy_type_id:
-            return action_result.set_status(phantom.APP_ERROR, f"Unsupported policy type: {policy_type}")
+            return action_result.set_status(
+                phantom.APP_ERROR, f"Unsupported policy type: {policy_type}"
+            )
 
         status = self._parse_enable_policy(enable_policy, action_result)
         if status is None:
@@ -227,7 +262,13 @@ class SecureApplicationConnector(BaseConnector):
 
         headers = self._get_rest_api_headers(token=self._token)
         # make rest call
-        ret_val, response = self._make_rest_call(POLICYCONFIGS_ENDPOINT_PREFIX, action_result, json=payload, headers=headers, method="post")
+        ret_val, response = self._make_rest_call(
+            POLICYCONFIGS_ENDPOINT_PREFIX,
+            action_result,
+            json=payload,
+            headers=headers,
+            method="post",
+        )
 
         if phantom.is_fail(ret_val):
             return action_result.get_status()
@@ -248,7 +289,9 @@ class SecureApplicationConnector(BaseConnector):
 
         if missing:
             missing_str = ", ".join(missing)
-            return action_result.set_status(phantom.APP_ERROR, f"Missing required parameter({missing_str})")
+            return action_result.set_status(
+                phantom.APP_ERROR, f"Missing required parameter({missing_str})"
+            )
 
         policy_type = "Headers in http transactions"
         policy_type_id = self._policy_type_map.get(policy_type)
@@ -270,7 +313,12 @@ class SecureApplicationConnector(BaseConnector):
         if status is None:
             return action_result.get_status()
 
-        headers_to_check = ["Strict-Transport-Security", "X-Frame-Options", "X-XSS-Protection", "X-Content-Type-Options"]
+        headers_to_check = [
+            "Strict-Transport-Security",
+            "X-Frame-Options",
+            "X-XSS-Protection",
+            "X-Content-Type-Options",
+        ]
 
         config_rules = []
         for header in headers_to_check:
@@ -309,7 +357,13 @@ class SecureApplicationConnector(BaseConnector):
 
         headers = self._get_rest_api_headers(token=self._token)
         # make rest call
-        ret_val, response = self._make_rest_call(POLICYCONFIGS_ENDPOINT_PREFIX, action_result, json=payload, headers=headers, method="post")
+        ret_val, response = self._make_rest_call(
+            POLICYCONFIGS_ENDPOINT_PREFIX,
+            action_result,
+            json=payload,
+            headers=headers,
+            method="post",
+        )
 
         if phantom.is_fail(ret_val):
             return action_result.get_status()
@@ -323,7 +377,9 @@ class SecureApplicationConnector(BaseConnector):
 
         policy_id = param.get("policy_id")
         if not policy_id:
-            return action_result.set_status(phantom.APP_ERROR, f"Missing or empty 'policy_id' parameter")
+            return action_result.set_status(
+                phantom.APP_ERROR, f"Missing or empty 'policy_id' parameter"
+            )
         policy_id = self._validate_policy_id(policy_id, action_result)
         if policy_id is None:
             return action_result.get_status()
@@ -331,14 +387,22 @@ class SecureApplicationConnector(BaseConnector):
         endpoint = POLICYCONFIGS_ENDPOINT_PREFIX + f"/{policy_id}"
         headers = self._get_rest_api_headers(token=self._token)
         # REST CALL - delete
-        ret_val, response = self._make_rest_call(endpoint, action_result, headers=headers, method="delete")
+        ret_val, response = self._make_rest_call(
+            endpoint, action_result, headers=headers, method="delete"
+        )
 
         if phantom.is_fail(ret_val):
             return action_result.get_status()
 
-        if isinstance(response, dict) and (response.get("success") is False or response.get("deleted") == 0 or response.get("error")):
+        if isinstance(response, dict) and (
+            response.get("success") is False
+            or response.get("deleted") == 0
+            or response.get("error")
+        ):
             action_result.add_data(response)
-            message = response.get("message") or "Secure Application did not confirm policy deletion"
+            message = (
+                response.get("message") or "Secure Application did not confirm policy deletion"
+            )
             return action_result.set_status(phantom.APP_ERROR, message)
 
         action_result.add_data(response or {"policy_id": policy_id})
@@ -350,7 +414,9 @@ class SecureApplicationConnector(BaseConnector):
 
         policy_id = param.get("policy_id")
         if not policy_id:
-            return action_result.set_status(phantom.APP_ERROR, f"Missing or empty 'policy_id' parameter")
+            return action_result.set_status(
+                phantom.APP_ERROR, f"Missing or empty 'policy_id' parameter"
+            )
 
         ret_val, response = self._get_policy_by_id(policy_id, action_result)
 
@@ -378,37 +444,57 @@ class SecureApplicationConnector(BaseConnector):
         while True:
             self.debug_print(f"Fetching policies with offset {offset} and limit {limit}")
             url = f"{POLICYCONFIGS_ENDPOINT_PREFIX}?limit={limit}&offset={offset}"
-            ret_val, response = self._make_rest_call(url, action_result, headers=headers, method="get")
+            ret_val, response = self._make_rest_call(
+                url, action_result, headers=headers, method="get"
+            )
 
             if phantom.is_fail(ret_val):
                 return action_result.get_status()
 
             if not isinstance(response, dict):
-                return action_result.set_status(phantom.APP_ERROR, f"Unexpected API response format")
+                return action_result.set_status(
+                    phantom.APP_ERROR, f"Unexpected API response format"
+                )
             items = response.get("items", [])
             if not isinstance(items, list):
-                return action_result.set_status(phantom.APP_ERROR, f"Unexpected policies format in API response")
+                return action_result.set_status(
+                    phantom.APP_ERROR, f"Unexpected policies format in API response"
+                )
             if total is None:
                 total = response.get("total")
 
-            self.debug_print(f"Retrieved {len(items)} items, total so far: {len(all_policies)} / {total}")
+            self.debug_print(
+                f"Retrieved {len(items)} items, total so far: {len(all_policies)} / {total}"
+            )
             if not items:
                 break
             if len(all_policies) + len(items) > max_policies:
-                return action_result.set_status(phantom.APP_ERROR, f"Policy listing exceeded the {max_policies} policy limit")
+                return action_result.set_status(
+                    phantom.APP_ERROR, f"Policy listing exceeded the {max_policies} policy limit"
+                )
             all_policies.extend(items)
 
             if total is None or len(all_policies) >= total:
                 break
             if len(all_policies) >= max_policies:
-                return action_result.set_status(phantom.APP_ERROR, f"Policy listing exceeded the {max_policies} policy limit")
+                return action_result.set_status(
+                    phantom.APP_ERROR, f"Policy listing exceeded the {max_policies} policy limit"
+                )
 
             offset += limit
 
         for policy in all_policies:
-            if policy.get("applicationId") is None or str(policy["applicationId"]).lower() in ["null", "none", ""]:
+            if policy.get("applicationId") is None or str(policy["applicationId"]).lower() in [
+                "null",
+                "none",
+                "",
+            ]:
                 policy["applicationId"] = "All"
-            if policy.get("tierId") is None or str(policy["tierId"]).lower() in ["null", "none", ""]:
+            if policy.get("tierId") is None or str(policy["tierId"]).lower() in [
+                "null",
+                "none",
+                "",
+            ]:
                 policy["tierId"] = "All"
             action_result.add_data(policy)
 
@@ -435,7 +521,9 @@ class SecureApplicationConnector(BaseConnector):
             return action_result.get_status()
 
         if not existing_policy:
-            return action_result.set_status(phantom.APP_ERROR, f"Failed to retrieve existing policy")
+            return action_result.set_status(
+                phantom.APP_ERROR, f"Failed to retrieve existing policy"
+            )
 
         updated_policy = existing_policy.copy()
 
@@ -463,7 +551,9 @@ class SecureApplicationConnector(BaseConnector):
         endpoint = POLICYCONFIGS_ENDPOINT_PREFIX + f"/{policy_id}"
         headers = self._get_rest_api_headers(token=self._token)
 
-        ret_val, response = self._make_rest_call(endpoint, action_result, json=updated_policy, headers=headers, method="patch")
+        ret_val, response = self._make_rest_call(
+            endpoint, action_result, json=updated_policy, headers=headers, method="patch"
+        )
 
         if phantom.is_fail(ret_val):
             return action_result.get_status()
@@ -477,7 +567,9 @@ class SecureApplicationConnector(BaseConnector):
         action_result = self.add_action_result(ActionResult(dict(param)))
 
         policyType = self._policy_type_map.get("Command execution")
-        status = self._send_updated_policy_with_rule_change(param, action_result, True, False, policyType)
+        status = self._send_updated_policy_with_rule_change(
+            param, action_result, True, False, policyType
+        )
         if phantom.is_success(status):
             policy_id = param.get("policy_id")
             if policy_id:
@@ -486,7 +578,9 @@ class SecureApplicationConnector(BaseConnector):
                     for rule in rules:
                         action_result.add_data(rule)
                     action_result.update_summary({"total_rules": len(rules)})
-            return action_result.set_status(status, f"Rule added to Command execution policy successfully")
+            return action_result.set_status(
+                status, f"Rule added to Command execution policy successfully"
+            )
 
         return status
 
@@ -495,7 +589,9 @@ class SecureApplicationConnector(BaseConnector):
         action_result = self.add_action_result(ActionResult(dict(param)))
 
         policyType = self._policy_type_map.get("Filesystem access")
-        status = self._send_updated_policy_with_rule_change(param, action_result, True, False, policyType)
+        status = self._send_updated_policy_with_rule_change(
+            param, action_result, True, False, policyType
+        )
         if phantom.is_success(status):
             policy_id = param.get("policy_id")
             if policy_id:
@@ -504,7 +600,9 @@ class SecureApplicationConnector(BaseConnector):
                     for rule in rules:
                         action_result.add_data(rule)
                     action_result.update_summary({"total_rules": len(rules)})
-            return action_result.set_status(status, f"Rule added to Command execution policy successfully")
+            return action_result.set_status(
+                status, f"Rule added to Command execution policy successfully"
+            )
 
         return status
 
@@ -513,7 +611,9 @@ class SecureApplicationConnector(BaseConnector):
         action_result = self.add_action_result(ActionResult(dict(param)))
 
         policyType = self._policy_type_map.get("Network or socket access")
-        status = self._send_updated_policy_with_rule_change(param, action_result, True, False, policyType)
+        status = self._send_updated_policy_with_rule_change(
+            param, action_result, True, False, policyType
+        )
         if phantom.is_success(status):
             policy_id = param.get("policy_id")
             if policy_id:
@@ -522,7 +622,9 @@ class SecureApplicationConnector(BaseConnector):
                     for rule in rules:
                         action_result.add_data(rule)
                     action_result.update_summary({"total_rules": len(rules)})
-            return action_result.set_status(status, f"Rule added to Command execution policy successfully")
+            return action_result.set_status(
+                status, f"Rule added to Command execution policy successfully"
+            )
 
         return status
 
@@ -530,7 +632,9 @@ class SecureApplicationConnector(BaseConnector):
         self.save_progress(f"In action handler for: {self.get_action_identifier()}")
         action_result = self.add_action_result(ActionResult(dict(param)))
 
-        status = self._send_updated_policy_with_rule_change(param, action_result, False, True, self._policy_type_map.get("Command execution"))
+        status = self._send_updated_policy_with_rule_change(
+            param, action_result, False, True, self._policy_type_map.get("Command execution")
+        )
         if phantom.is_success(status):
             policy_id = param.get("policy_id")
             if policy_id:
@@ -539,7 +643,9 @@ class SecureApplicationConnector(BaseConnector):
                     for rule in rules:
                         action_result.add_data(rule)
                     action_result.update_summary({"total_rules": len(rules)})
-            return action_result.set_status(status, f"Rule added to Command execution policy successfully")
+            return action_result.set_status(
+                status, f"Rule added to Command execution policy successfully"
+            )
 
         return status
 
@@ -547,7 +653,9 @@ class SecureApplicationConnector(BaseConnector):
         self.save_progress(f"In action handler for: {self.get_action_identifier()}")
         action_result = self.add_action_result(ActionResult(dict(param)))
 
-        status = self._send_updated_policy_with_rule_change(param, action_result, False, True, self._policy_type_map.get("Filesystem access"))
+        status = self._send_updated_policy_with_rule_change(
+            param, action_result, False, True, self._policy_type_map.get("Filesystem access")
+        )
         if phantom.is_success(status):
             policy_id = param.get("policy_id")
             if policy_id:
@@ -556,7 +664,9 @@ class SecureApplicationConnector(BaseConnector):
                     for rule in rules:
                         action_result.add_data(rule)
                     action_result.update_summary({"total_rules": len(rules)})
-            return action_result.set_status(status, f"Rule added to Command execution policy successfully")
+            return action_result.set_status(
+                status, f"Rule added to Command execution policy successfully"
+            )
 
         return status
 
@@ -575,7 +685,9 @@ class SecureApplicationConnector(BaseConnector):
                     for rule in rules:
                         action_result.add_data(rule)
                     action_result.update_summary({"total_rules": len(rules)})
-            return action_result.set_status(status, f"Rule added to Command execution policy successfully")
+            return action_result.set_status(
+                status, f"Rule added to Command execution policy successfully"
+            )
 
         return status
 
@@ -606,7 +718,9 @@ class SecureApplicationConnector(BaseConnector):
 
         headers = self._get_rest_api_headers(token=self._token)
 
-        ret_val, response = self._make_rest_call(endpoint, action_result, headers=headers, method="get")
+        ret_val, response = self._make_rest_call(
+            endpoint, action_result, headers=headers, method="get"
+        )
 
         if phantom.is_fail(ret_val):
             return action_result.get_status(), None
@@ -616,7 +730,9 @@ class SecureApplicationConnector(BaseConnector):
     def _get_policy_by_id_from_list(self, policy_id, action_result):
         headers = self._get_rest_api_headers(token=self._token)
 
-        ret_val, response = self._make_rest_call(POLICYCONFIGS_ENDPOINT_PREFIX, action_result, headers=headers, method="get")
+        ret_val, response = self._make_rest_call(
+            POLICYCONFIGS_ENDPOINT_PREFIX, action_result, headers=headers, method="get"
+        )
 
         if phantom.is_fail(ret_val):
             return action_result.get_status(), None
@@ -624,13 +740,17 @@ class SecureApplicationConnector(BaseConnector):
         policies = response.get("items")
 
         if not isinstance(policies, list):
-            return action_result.set_status(phantom.APP_ERROR, f"Unexpected response format while retrieving policies"), None
+            return action_result.set_status(
+                phantom.APP_ERROR, f"Unexpected response format while retrieving policies"
+            ), None
 
         for policy in policies:
             if policy.get("id") == policy_id:
                 return phantom.APP_SUCCESS, policy
 
-        return action_result.set_status(phantom.APP_ERROR, f"Policy with ID {policy_id} not found"), None
+        return action_result.set_status(
+            phantom.APP_ERROR, f"Policy with ID {policy_id} not found"
+        ), None
 
     # Helper function to decode configDetails from policy into a dict
     def _decode_config_details(self, config_details_str):
@@ -697,7 +817,9 @@ class SecureApplicationConnector(BaseConnector):
 
         if missing:
             missing_str = ", ".join(missing)
-            return action_result.set_status(phantom.APP_ERROR, f"Missing required parameter({missing_str})")
+            return action_result.set_status(
+                phantom.APP_ERROR, f"Missing required parameter({missing_str})"
+            )
         policy_id = param["policy_id"]
         rule_action = param["action"]
         rule_value = param["value"]
@@ -710,20 +832,31 @@ class SecureApplicationConnector(BaseConnector):
             return action_result.get_status()
 
         if not existing_policy:
-            return action_result.set_status(phantom.APP_ERROR, f"Failed to retrieve existing policy")
+            return action_result.set_status(
+                phantom.APP_ERROR, f"Failed to retrieve existing policy"
+            )
 
         if existing_policy["policyTypeId"] != policyType:
-            return action_result.set_status(phantom.APP_ERROR, f"Incorrect action chosen for the policy type")
+            return action_result.set_status(
+                phantom.APP_ERROR, f"Incorrect action chosen for the policy type"
+            )
 
         # Parse configDetails
         config_details = self._decode_config_details(existing_policy.get("configDetails"))
 
         # Build the new rule
-        operation_map = {"equals": "EQUALS", "contains": "SUBSTRING", "matches regex": "REGEX", "starts with": "STARTSWITH"}
+        operation_map = {
+            "equals": "EQUALS",
+            "contains": "SUBSTRING",
+            "matches regex": "REGEX",
+            "starts with": "STARTSWITH",
+        }
 
         match_type = operation_map.get(rule_operation.lower())
         if match_type is None:
-            return action_result.set_status(phantom.APP_ERROR, f"Unsupported match operation: {rule_operation}")
+            return action_result.set_status(
+                phantom.APP_ERROR, f"Unsupported match operation: {rule_operation}"
+            )
 
         match_field = None
         if rule_type == "stack trace":
@@ -731,14 +864,20 @@ class SecureApplicationConnector(BaseConnector):
         elif rule_type in ("filename", "hostname", "process"):
             match_field = "targetMatch"
         else:
-            return action_result.set_status(phantom.APP_ERROR, f"Unsupported rule type: {rule_type}")
+            return action_result.set_status(
+                phantom.APP_ERROR, f"Unsupported rule type: {rule_type}"
+            )
 
         if rule_action.lower() == "ignore":
             action = "NONE"
         else:
             action = rule_action.upper()
 
-        rule = {"action": action, match_field: {"matchType": match_type, "value": rule_value}, "name": f"{rule_action.lower()} {rule_value}"}
+        rule = {
+            "action": action,
+            match_field: {"matchType": match_type, "value": rule_value},
+            "name": f"{rule_action.lower()} {rule_value}",
+        }
 
         updated_config = config_details
         if add:
@@ -760,7 +899,9 @@ class SecureApplicationConnector(BaseConnector):
         headers = self._get_rest_api_headers(token=self._token)
         self.debug_print(f"Sending updated policy:\n{json.dumps(existing_policy, indent=2)}")
 
-        ret_val, _response = self._make_rest_call(endpoint, action_result, json=existing_policy, headers=headers, method="patch")
+        ret_val, _response = self._make_rest_call(
+            endpoint, action_result, json=existing_policy, headers=headers, method="patch"
+        )
 
         if phantom.is_fail(ret_val):
             return action_result.get_status()
@@ -780,7 +921,12 @@ class SecureApplicationConnector(BaseConnector):
         if not rules:
             return (phantom.APP_SUCCESS, [], f"No rules found in policy")
 
-        reverse_operation_map = {"EQUALS": "equals", "STARTSWITH": "starts with", "SUBSTRING": "contains", "REGEX": "matches regex"}
+        reverse_operation_map = {
+            "EQUALS": "equals",
+            "STARTSWITH": "starts with",
+            "SUBSTRING": "contains",
+            "REGEX": "matches regex",
+        }
 
         formatted_rules = []
         for rule in rules:
@@ -833,7 +979,9 @@ class SecureApplicationConnector(BaseConnector):
         # Reuse token if it's still valid
         if token and current_time < expiry:
             self._token = token
-            self.debug_print(f"Reusing access token from state. Token expires in {expiry - current_time} seconds.")
+            self.debug_print(
+                f"Reusing access token from state. Token expires in {expiry - current_time} seconds."
+            )
             return token
 
         self.debug_print("Access token expired or missing. Requesting new token...")
@@ -841,7 +989,11 @@ class SecureApplicationConnector(BaseConnector):
             response = requests.post(
                 f"{url}/controller/api/oauth/access_token",
                 headers={"Content-Type": "application/x-www-form-urlencoded"},
-                data={"grant_type": "client_credentials", "client_id": f"{api_key}@{account}", "client_secret": api_secret},
+                data={
+                    "grant_type": "client_credentials",
+                    "client_id": f"{api_key}@{account}",
+                    "client_secret": api_secret,
+                },
                 verify=self.get_config().get("verify_server_cert", True),
                 timeout=15,
             )
@@ -883,7 +1035,9 @@ class SecureApplicationConnector(BaseConnector):
 
     def _get_rest_api_headers(self, token=None):
         if token is None:
-            token = self._get_authentication_token(self._base_url, self._account_id, self._api_key, self._api_key_secret)
+            token = self._get_authentication_token(
+                self._base_url, self._account_id, self._api_key, self._api_key_secret
+            )
 
         return {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
 
