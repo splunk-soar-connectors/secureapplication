@@ -8,7 +8,7 @@
     "logo_dark": "secureapplication_dark.svg",
     "fips_compliant": true,
     "product_name": "Secure Application",
-    "python_version": "3.9, 3.13",
+    "python_version": "3.13",
     "product_version_regex": ".*",
     "publisher": "Splunk",
     "license": "Copyright (c) Splunk Inc, 2025-2026",
@@ -16,7 +16,7 @@
     "utctime_updated": "2026-08-07T19:21:19.318369Z",
     "package_name": "phantom_secureapplication",
     "main_module": "secureapplication_connector.py",
-    "min_phantom_version": "6.4.0.85",
+    "min_phantom_version": "7.0.0",
     "app_wizard_version": "1.0.0",
     "configuration": {
         "base_url": {
@@ -2356,9 +2356,6 @@
             "versions": "EQ(*)"
         }
     ],
-    "pip39_dependencies": {
-        "wheel": []
-    },
     "pip313_dependencies": {
         "wheel": []
     }
