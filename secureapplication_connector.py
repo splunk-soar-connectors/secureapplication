@@ -1039,7 +1039,7 @@ class SecureApplicationConnector(BaseConnector):
         ret_val = phantom.APP_SUCCESS
 
         # Get the action that we are supposed to execute for this App Run
-        action_id = self.get_action_identifier()
+        _action_id = self.get_action_identifier()
 
         action_mapping = {
             "create_new_policy": self._handle_create_new_policy,
