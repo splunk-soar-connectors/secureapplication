@@ -900,7 +900,6 @@ class SecureApplicationConnector(BaseConnector):
         if phantom.is_fail(ret_val):
             return action_result.get_status()
 
-        # action_result.add_data(response)
         return phantom.APP_SUCCESS
 
     def _get_rules_from_policy(self, policy_id, action_result):

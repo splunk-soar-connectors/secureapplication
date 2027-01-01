@@ -1,4 +1,4 @@
-# File: secureapplication_consts.py
+# This source file is secureapplication_consts.py.
 #
 # Copyright (c) 2025-2026 Splunk Inc.
 #
